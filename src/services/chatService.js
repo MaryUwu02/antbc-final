@@ -1,18 +1,33 @@
 import { supabase } from './supabase.js';
 
+export async function fetchGroupMemberProfiles(groupId) {
+    if (!groupId) return {};
+
+    const { data: members, error } = await supabase
+        .from('group_members')
+        .select('user_id')
+        .eq('group_id', groupId);
+
+    if (error || !members?.length) return {};
+
+    const userIds = [...new Set(members.map(m => m.user_id).filter(Boolean))];
+
+    const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, username')
+        .in('id', userIds);
+
+    return Object.fromEntries(
+        (profiles || []).map(p => [p.id, p.username])
+    );
+}
+
 export async function fetchGroupMessages(groupId) {
-    const { data, error } = await supabase
+    if (!groupId) return [];
+
+    const { data: messagesData, error } = await supabase
         .from('messages')
-        .select(`
-            id,
-            group_id,
-            user_id,
-            text,
-            created_at,
-            profiles(
-                username
-            )
-        `)
+        .select('id, group_id, user_id, text, created_at')
         .eq('group_id', groupId)
         .order('created_at', { ascending: true });
 
@@ -21,10 +36,37 @@ export async function fetchGroupMessages(groupId) {
         throw new Error(error.message);
     }
 
-    return data;
+    const userIds = [...new Set((messagesData || []).map(m => m.user_id).filter(Boolean))];
+    let profilesMap = {};
+
+    if (userIds.length > 0) {
+        const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('id, username')
+            .in('id', userIds);
+
+        if (profilesData) {
+            profilesMap = Object.fromEntries(
+                profilesData.map(p => [p.id, p])
+            );
+        }
+    }
+
+    return (messagesData || []).map(msg => {
+        const profile = profilesMap[msg.user_id] || null;
+        return {
+            ...msg,
+            sender_name: profile?.username || 'Usuario',
+            profiles: profile
+        };
+    });
 }
 
 export async function sendMessage(groupId, text) {
+    if (!groupId) {
+        throw new Error('No se encontró el ID del grupo.');
+    }
+
     const {
         data: { user },
         error: userError
@@ -38,6 +80,37 @@ export async function sendMessage(groupId, text) {
         throw new Error('Usuario no autenticado.');
     }
 
+    // Verificar o crear la fila en "profiles" ANTES de insertar en "messages"
+    let { data: profile } = await supabase
+        .from('profiles')
+        .select('id, username')
+        .eq('id', user.id)
+        .maybeSingle();
+
+    if (!profile) {
+        const fallbackUsername =
+            user.user_metadata?.username ||
+            user.user_metadata?.name ||
+            user.email?.split('@')[0] ||
+            'Usuario';
+
+        const { data: createdProfile, error: profileError } = await supabase
+            .from('profiles')
+            .upsert(
+                { id: user.id, username: fallbackUsername },
+                { onConflict: 'id' }
+            )
+            .select('id, username')
+            .maybeSingle();
+
+        if (profileError) {
+            console.error('Error al crear el perfil:', profileError);
+            throw new Error(profileError.message || 'No se pudo crear tu perfil de usuario.');
+        }
+
+        profile = createdProfile || { id: user.id, username: fallbackUsername };
+    }
+
     const { data, error } = await supabase
         .from('messages')
         .insert({
@@ -45,32 +118,66 @@ export async function sendMessage(groupId, text) {
             user_id: user.id,
             text,
         })
-        .select()
+        .select('id, group_id, user_id, text, created_at')
         .single();
 
     if (error) {
         console.error('Error al enviar mensaje:', error);
-        throw new Error(error.message);
+        throw new Error(error.message || 'No se pudo enviar el mensaje.');
     }
 
-    return data;
+    return {
+        ...data,
+        sender_name: profile?.username || 'Usuario',
+        profiles: profile || null
+    };
 }
 
 export function subscribeToNewMessage(groupId, callback) {
+    const topic = `chat-group-${groupId}`;
+
+    supabase.getChannels().forEach(ch => {
+        if (ch.topic === `realtime:${topic}` || ch.topic === topic) {
+            supabase.removeChannel(ch);
+        }
+    });
+
     const chatChannel = supabase
-        .channel(`chat-group-${groupId}`)
+        .channel(topic, {
+            config: {
+                broadcast: { self: false }
+            }
+        })
         .on(
             'postgres_changes',
             {
                 event: 'INSERT',
                 schema: 'public',
                 table: 'messages',
+                filter: `group_id=eq.${groupId}`
             },
             payload => {
-                callback(payload.new);
+                if (payload?.new) {
+                    callback(payload.new);
+                }
+            }
+        )
+        .on(
+            'broadcast',
+            { event: 'new-message' },
+            ({ payload }) => {
+                if (payload) {
+                    callback(payload);
+                }
             }
         )
         .subscribe();
 
     return chatChannel;
+}
+
+export async function removeChatChannel(channel) {
+    if (channel) {
+        await supabase.removeChannel(channel);
+    }
 }

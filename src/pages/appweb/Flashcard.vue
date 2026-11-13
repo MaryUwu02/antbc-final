@@ -81,7 +81,7 @@
     <DeleteModal
         v-if="showDeleteModal"
         :loading="deleting"
-        @close="showDeleteModal = false"
+        @close="!deleting && (showDeleteModal = false)"
         @confirm="confirmDelete"
     >
         ¿Estás seguro de que querés eliminar la flashcard
@@ -97,6 +97,7 @@
 import { ref } from "vue";
 import FlashcardStudyModal from "../../components/FlashcardStudyModal.vue";
 import DeleteModal from "../../components/DeleteModal.vue";
+import { deleteFlashcard } from "../../services/flashcard.js";
 
 const props = defineProps({
     flashcard: {
@@ -109,9 +110,20 @@ const emit = defineEmits(["deleted"]);
 
 const showStudyModal = ref(false);
 const showDeleteModal = ref(false);
+const deleting = ref(false);
 
-function handleDeleted() {
-    showDeleteModal.value = false;
-    emit("deleted", props.flashcard.flashcard_id);
+async function confirmDelete() {
+    if (deleting.value) return;
+
+    deleting.value = true;
+    try {
+        await deleteFlashcard(props.flashcard.flashcard_id);
+        showDeleteModal.value = false;
+        emit("deleted", props.flashcard.flashcard_id);
+    } catch (error) {
+        console.error("Error al eliminar flashcard:", error);
+    } finally {
+        deleting.value = false;
+    }
 }
 </script>

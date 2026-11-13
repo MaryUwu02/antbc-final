@@ -2,7 +2,6 @@
   <section ref="sectionRef" class="py-16">
     <div class="max-w-3xl mx-auto px-6">
 
-      <!-- 🧠 TITULO -->
       <h2
         :class="[
           'text-color text-3xl md:text-4xl font-extrabold text-center mb-10 opacity-0',
@@ -12,7 +11,6 @@
         Preguntas frecuentes
       </h2>
 
-      <!-- ❓ LISTA FAQ -->
       <div>
 
         <div
@@ -41,7 +39,6 @@
             </span>
           </button>
 
-          <!-- RESPUESTA (ANIMADA) -->
           <Transition name="faq">
             <div
               v-if="openIndex === index"
@@ -83,7 +80,6 @@ const toggle = (index) => {
   openIndex.value = openIndex.value === index ? null : index;
 };
 
-// 👇 Intersection Observer
 const sectionRef = ref(null);
 const isVisible = ref(false);
 
@@ -110,7 +106,6 @@ onUnmounted(() => {
 
 <style scoped>
 
-/* 🔼 ENTRADA GENERAL */
 @keyframes fadeUp {
   0% {
     opacity: 0;
@@ -126,7 +121,6 @@ onUnmounted(() => {
   animation: fadeUp 0.7s ease-out forwards;
 }
 
-/* 🔽 ANIMACIÓN FAQ (APERTURA SUAVE) */
 .faq-enter-active,
 .faq-leave-active {
   transition: all 0.35s ease;

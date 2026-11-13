@@ -2,7 +2,6 @@
   <section ref="sectionRef" class="py-16">
     <div class="max-w-6xl mx-auto px-6 space-y-16">
 
-      <!-- 🧠 TITULO -->
       <h2
         :class="[
           'text-color text-3xl md:text-4xl font-extrabold text-center opacity-0',
@@ -12,24 +11,22 @@
         Tus herramientas favoritas
       </h2>
 
-      <!-- 🧩 CARDS -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="grid grid-cols-1 md:max-w-2xl md:mx-auto lg:max-w-none lg:grid-cols-3 gap-8">
 
-        <!-- CARD 1 -->
         <div
           :class="[
-            'featuresOne relative rounded-3xl shadow-md text-center overflow-hidden h-120 flex flex-col opacity-0',
+            'featuresOne relative rounded-3xl shadow-md text-center overflow-hidden min-h-120 flex flex-col opacity-0',
             isVisible && 'animate-fade-up'
           ]"
           style="animation-delay: 0.1s"
         >
-          <div class="relative z-10 p-6 text-white flex flex-col h-full">
+          <div class="relative z-10 p-6 sm:p-8 lg:p-6 text-white flex flex-col flex-1">
             <div class="mt-auto">
-              <h3 class="text-2xl font-semibold mb-3 min-h-16">
+              <h3 class="text-2xl sm:text-[26px] lg:text-2xl font-semibold mb-3 leading-snug lg:min-h-16">
                 Crea un grupo de trabajo e invita a tu equipo
               </h3>
 
-              <p class="text-sm sm:text-base min-h-28">
+              <p class="text-base sm:text-lg lg:text-base leading-relaxed text-white/95 lg:min-h-28">
                 Organizá tus proyectos en grupos colaborativos. Invitá a integrantes o visitantes mediante
                 un enlace seguro y gestioná permisos fácilmente desde una misma plataforma.
               </p>
@@ -37,21 +34,20 @@
           </div>
         </div>
 
-        <!-- CARD 2 -->
         <div
           :class="[
-            'featuresTwo relative rounded-3xl shadow-md text-center overflow-hidden h-120 flex flex-col opacity-0',
+            'featuresTwo relative rounded-3xl shadow-md text-center overflow-hidden min-h-120 flex flex-col opacity-0',
             isVisible && 'animate-fade-up'
           ]"
           style="animation-delay: 0.25s"
         >
-          <div class="relative z-10 p-6 text-white flex flex-col h-full">
+          <div class="relative z-10 p-6 sm:p-8 lg:p-6 text-white flex flex-col flex-1">
             <div class="mt-auto">
-              <h3 class="text-2xl font-semibold mb-3 min-h-16">
+              <h3 class="text-2xl sm:text-[26px] lg:text-2xl font-semibold mb-3 leading-snug lg:min-h-16">
                 Realizá llamadas con tu equipo
               </h3>
 
-              <p class="text-sm sm:text-base min-h-28">
+              <p class="text-base sm:text-lg lg:text-base leading-relaxed text-white/95 lg:min-h-28">
                 Conectate en tiempo real con tu grupo sin depender de múltiples aplicaciones.
                 AntBC integra videollamadas y reuniones virtuales de forma fluida y segura.
               </p>
@@ -59,21 +55,20 @@
           </div>
         </div>
 
-        <!-- CARD 3 -->
         <div
           :class="[
-            'featuresThree relative rounded-3xl shadow-md text-center overflow-hidden h-120 flex flex-col opacity-0',
+            'featuresThree relative rounded-3xl shadow-md text-center overflow-hidden min-h-120 flex flex-col opacity-0',
             isVisible && 'animate-fade-up'
           ]"
           style="animation-delay: 0.4s"
         >
-          <div class="relative z-10 p-6 text-white flex flex-col h-full">
+          <div class="relative z-10 p-6 sm:p-8 lg:p-6 text-white flex flex-col flex-1">
             <div class="mt-auto">
-              <h3 class="text-2xl font-semibold mb-3 min-h-16">
+              <h3 class="text-2xl sm:text-[26px] lg:text-2xl font-semibold mb-3 leading-snug lg:min-h-16">
                 Chateá con tu equipo y usá el ChatBot
               </h3>
 
-              <p class="text-sm sm:text-base min-h-28">
+              <p class="text-base sm:text-lg lg:text-base leading-relaxed text-white/95 lg:min-h-28">
                 Comunicá ideas, compartí archivos y pedile al asistente integrado que te ayude
                 con tareas, redacción o brainstorming sin salir de AntBC.
               </p>
@@ -83,7 +78,6 @@
 
       </div>
 
-      <!-- CTA -->
       <div
         :class="[
           'max-w-3xl mx-auto text-center flex flex-col items-center opacity-0',
@@ -95,7 +89,7 @@
           ¡Unite para conocer más funciones!
         </h4>
 
-        <p class="text-gray-600 text-base sm:text-lg max-w-lg mb-8">
+        <p class="text-gray-600 text-lg md:text-xl leading-relaxed max-w-xl mb-8">
           Descubrí cómo AntBC puede ayudarte a organizar tus proyectos, comunicarte mejor y avanzar en equipo.
         </p>
 
@@ -126,7 +120,7 @@ onMounted(() => {
     ([entry]) => {
       if (entry.isIntersecting) {
         isVisible.value = true;
-        observer.disconnect(); // solo una vez
+        observer.disconnect();
       }
     },
     { threshold: 0.2 }

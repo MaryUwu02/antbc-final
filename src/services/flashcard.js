@@ -58,11 +58,26 @@ export async function createFlashcard(groupId, title, description, items) {
         items: createdItems
     };
 }
+
 export async function deleteFlashcard(flashcardId) {
+    if (!flashcardId) {
+        throw new Error("ID de flashcard no válido.");
+    }
+
+    // Eliminar primero las tarjetas hijas para evitar conflictos de clave foránea
+    const { error: itemsError } = await supabase
+        .from("flashcard_items")
+        .delete()
+        .eq("flashcard_id", flashcardId);
+
+    if (itemsError) throw itemsError;
+
     const { error } = await supabase
         .from("flashcards")
         .delete()
         .eq("flashcard_id", flashcardId);
 
     if (error) throw error;
+
+    return true;
 }

@@ -1,12 +1,22 @@
 <template>
+  <div>
     <Navbar />
-    <main>
+    <main class="scroll-smooth">
+      <div id="hero">
         <Hero />
+      </div>
+      <div id="features">
         <Features />
+      </div>
+      <div id="plans">
         <Plans />
+      </div>
+      <div id="faq">
         <Faq />
+      </div>
     </main>
     <Footer />
+  </div>
 </template>
 
 <script setup>

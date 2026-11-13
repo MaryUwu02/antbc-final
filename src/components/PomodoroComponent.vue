@@ -10,10 +10,37 @@
                 flex flex-col lg:flex-row"
             >
                 <div
-                    class="flex-1 min-w-0 p-7 md:p-9 flex flex-col
+                    class="relative flex-1 min-w-0 p-7 md:p-9 flex flex-col
                     items-center justify-center min-h-0"
                     :class="showTasks ? 'lg:border-r border-[#eee8dc]' : ''"
                 >
+                    <!-- Botón para volver al grupo -->
+                    <div class="absolute top-5 left-5 md:top-7 md:left-7 z-10">
+                        <div class="relative group">
+                            <button
+                                type="button"
+                                @click="goBackToGroup"
+                                aria-label="Volver al grupo"
+                                class="w-11 h-11 rounded-xl border border-[#e5dfd4]
+                                bg-white text-[#8e867b] hover:text-[#4d4741]
+                                hover:bg-[#faf8f3] flex items-center justify-center
+                                transition-all duration-300"
+                            >
+                                <i class="fa-solid fa-arrow-left"></i>
+                            </button>
+
+                            <span
+                                class="absolute left-full top-1/2 -translate-y-1/2 ml-3
+                                px-3 py-1.5 rounded-lg bg-black
+                                text-white text-sm opacity-0 group-hover:opacity-100
+                                pointer-events-none transition-all duration-200
+                                whitespace-nowrap z-50 shadow-md"
+                            >
+                                Volver al grupo
+                            </span>
+                        </div>
+                    </div>
+
                     <div class="w-full max-w-2xl">
                         <div class="text-center mb-6">
                             <h2
@@ -171,6 +198,7 @@
 
 <script setup>
 import { ref, computed, onUnmounted } from "vue"
+import { useRouter, useRoute } from "vue-router"
 import NavMobile from "./mobile/NavMobile.vue"
 import PomodoroTasks from "./PomodoroTasks.vue"
 
@@ -180,6 +208,18 @@ const props = defineProps({
         required: true
     }
 })
+
+const router = useRouter()
+const route = useRoute()
+
+function goBackToGroup() {
+    const groupId = props.id || route.params.id
+    if (groupId) {
+        router.push(`/group/${groupId}`)
+    } else {
+        router.back()
+    }
+}
 
 const modes = {
     focus: 25 * 60,

@@ -22,6 +22,7 @@
             <Welcome v-if="showWelcomeMessage" />
           </transition>
         </div>
+
         <div class="mt-6">
           <Group
             :key="groupsKey"
@@ -97,7 +98,8 @@
       >
         <JoinGroupModal
           @close="showJoinModal = false"
-          @created="refreshGroups"
+          @joined="onGroupJoined"
+          @created="onGroupJoined"
         />
       </BaseModal>
 
@@ -114,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { supabase } from "../../services/supabase";
 import { getReminders } from "../../services/reminder.js";
 import NavMobile from "../../components/mobile/NavMobile.vue";
@@ -129,6 +131,7 @@ import Seguimiento from "../../components/mobile/Seguimiento.vue";
 import MemberDetail from "../../components/mobile/MemberDetailPage.vue";
 import NewGroupModal from "../../components/NewGroupModal.vue";
 import JoinGroupModal from "../../components/JoinGroupModal.vue";
+import BaseModal from "../../components/BaseModal.vue";
 import ReminderModal from "../../components/ReminderModal.vue";
 
 const selectedGroupId = ref(null);
@@ -169,7 +172,6 @@ function closeReminderModal() {
 
 function onReminderCreated(reminder) {
   reminders.value.unshift(reminder);
-
   closeReminderModal();
 }
 
@@ -178,7 +180,6 @@ function handleUpdatedReminder(updatedReminder) {
     if (reminder.id === updatedReminder.id) {
       return updatedReminder;
     }
-
     return reminder;
   });
 }
@@ -211,11 +212,18 @@ function closeMemberDetail() {
   selectedMemberId.value = null;
 }
 
-function refreshGroups() {
+async function refreshGroups() {
+  await nextTick();
   groupsKey.value++;
 }
 
 function onGroupCreated() {
+  showCreateGroupModal.value = false;
+  refreshGroups();
+}
+
+function onGroupJoined() {
+  showJoinModal.value = false;
   refreshGroups();
 }
 
@@ -229,10 +237,15 @@ onMounted(() => {
 
     setTimeout(() => {
       showWelcomeMessage.value = false;
-    }, 4500);
+    }, 30000);
   }
 
+  window.addEventListener("group-joined", onGroupJoined);
   loadReminders();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("group-joined", onGroupJoined);
 });
 </script>
 

@@ -3,15 +3,15 @@
 
     <NavMobile />
 
-      <main class="flex-1 p-4 md:p-6 pt-20 pb-20 md:pt-6 md:pb-6">
-        <div class="mb-6">
-          <h1 class="font-['Outfit'] font-bold text-3xl text-[#332926] mb-2">
-            Todos mis recordatorios
-          </h1>
-          <p class="text-gray-500 text-sm">
-            Organizá tus recordatorios y consultá tus fechas.
-          </p>
-        </div>
+    <main class="flex-1 p-4 md:p-6 pt-20 pb-20 md:pt-6 md:pb-6">
+      <div class="mb-6">
+        <h1 class="font-['Outfit'] font-bold text-3xl text-[#332926] mb-2">
+          Todos mis recordatorios
+        </h1>
+        <p class="text-gray-500 text-sm">
+          Organizá tus recordatorios y consultá tus fechas.
+        </p>
+      </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-[30%_70%] gap-6">
 
@@ -29,12 +29,48 @@
           </button>
           
           <div class="chatScroll flex-1 overflow-y-auto pr-2">
+            <!-- Estado vacío con SVG de Agenda en tonos grises -->
             <div
               v-if="reminders.length === 0"
-              class="h-full flex items-center justify-center"
+              class="h-full flex flex-col items-center justify-center p-6 text-center"
             >
-              <p class="text-gray-500 text-sm italic text-center">
-                Todavía no creaste ningún recordatorio
+              <svg
+                class="w-36 h-36 mb-3 select-none"
+                viewBox="0 0 200 200"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <!-- Fondo circular neutro -->
+                <circle cx="100" cy="100" r="75" fill="#F3F4F6" />
+                
+                <!-- Base de la Agenda/Calendario -->
+                <rect x="55" y="55" width="90" height="95" rx="12" fill="#E5E7EB" />
+                
+                <!-- Encabezado de la Agenda -->
+                <path d="M55 67 C55 60.3726 60.3726 55 67 55 H133 C139.627 55 145 60.3726 145 67 V78 H55 V67 Z" fill="#9CA3AF" />
+                
+                <!-- Anillas superiores -->
+                <rect x="72" y="47" width="6" height="14" rx="3" fill="#6B7280" />
+                <rect x="122" y="47" width="6" height="14" rx="3" fill="#6B7280" />
+                
+                <!-- Líneas de tareas en la agenda -->
+                <rect x="70" y="90" width="38" height="6" rx="3" fill="#9CA3AF" />
+                <circle cx="120" cy="93" r="4" fill="#D1D5DB" />
+                
+                <rect x="70" y="108" width="48" height="6" rx="3" fill="#9CA3AF" />
+                <circle cx="126" cy="111" r="4" fill="#D1D5DB" />
+                
+                <rect x="70" y="126" width="30" height="6" rx="3" fill="#D1D5DB" />
+                <circle cx="112" cy="129" r="4" fill="#E5E7EB" />
+
+                <!-- Ícono de reloj decorativo superpuesto -->
+                <circle cx="135" cy="135" r="18" fill="#9CA3AF" />
+                <circle cx="135" cy="135" r="14" fill="#FFFFFF" />
+                <path d="M135 127 V135 H141" stroke="#6B7280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+
+              <p class="text-gray-400 text-sm italic">
+                Todavía no creaste ningún recordatorio.
               </p>
             </div>
 
@@ -58,7 +94,6 @@
                 </div>
 
                 <div class="flex flex-col gap-3">
-                  <!-- animación al pasar el pulsor sobre los recordatrios, agregar al home -->
                   <div
                     v-for="item in group.reminders"
                     :key="item.id"
@@ -214,7 +249,6 @@ function formatDate(dateStr) {
 }
 
 const groupedReminders = computed(() => {
-
   const groups = {}
   const sorted = [...reminders.value].sort(
     (a, b) => {
@@ -255,8 +289,8 @@ const groupedReminders = computed(() => {
     }
 
     groups[key].reminders.push(reminder)
-
   })
+
   return Object.values(groups)
 })
 

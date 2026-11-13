@@ -18,6 +18,25 @@ export async function createGroup(name, due_date) {
     throw new Error("Usuario no autenticado");
   }
 
+  // Asegurar que el creador tenga fila en "profiles"
+  const { data: existingProfile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!existingProfile) {
+    const fallbackUsername =
+      user.user_metadata?.username ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Usuario";
+
+    await supabase
+      .from("profiles")
+      .upsert({ id: user.id, username: fallbackUsername }, { onConflict: "id" });
+  }
+
   const invitation_code = generateCode(6);
   
   const { data, error } = await supabase
@@ -45,7 +64,7 @@ export async function createGroup(name, due_date) {
   return {
     ...data,
     id: data.group_id,
-    members_count: 0,
+    members_count: 1,
     progress: 0,
     updated_at: data.created_at,
   };
@@ -107,7 +126,7 @@ export async function fetchGroups() {
 
   const allGroupIds = allGroups.map(g => g.group_id);
 
-  let lastMessages = [];
+  let lastMessages = new Map();
 
   if (allGroupIds.length > 0) {
     const { data: messages, error: messagesError } = await supabase
@@ -130,7 +149,6 @@ export async function fetchGroups() {
   }
 
   return allGroups.map(g => {
-
     const lastMessage = lastMessages.get(g.group_id);
 
     return {
@@ -139,11 +157,9 @@ export async function fetchGroups() {
       members_count: g.group_members?.[0]?.count || 0,
       progress: g.progress || 0,
       updated_at: g.updated_at || g.created_at,
-
       last_message: lastMessage?.text || null,
       last_message_at: lastMessage?.created_at || null
     };
-
   });
 }
 
@@ -158,7 +174,6 @@ export async function fetchGroupById(groupId) {
     .from('groups')
     .select('*')
     .eq('group_id', groupId)
-    // .eq('owner_id', user.id)
     .single();
 
   if (error) throw error;
@@ -185,7 +200,6 @@ export async function updateGroup(groupId, updates) {
 }
 
 export async function deleteGroup(groupId) {
-
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
@@ -218,16 +232,19 @@ export async function deleteGroup(groupId) {
   if (error) throw error;
 
   for (const member of members) {
-
     if (member.user_id === user.id) continue;
 
-    await createNotification({
-      user_id: member.user_id,
-      group_id: groupId,
-      type: "group_deleted",
-      message: `El grupo "${group.name}" fue eliminado.`,
-      created_by: user.id,
-    });
+    try {
+      await createNotification({
+        user_id: member.user_id,
+        group_id: groupId,
+        type: "group_deleted",
+        message: `El grupo "${group.name}" fue eliminado.`,
+        created_by: user.id,
+      });
+    } catch (notifError) {
+      console.warn("No se pudo enviar notificación de eliminación:", notifError);
+    }
   }
 
   return true;
@@ -363,14 +380,46 @@ export async function joinGroupByCode(code) {
     throw new Error("Usuario no autenticado");
   }
 
+  const cleanCode = (code || "").toUpperCase().trim();
+  if (!cleanCode) {
+    throw new Error("Ingresá un código de invitación");
+  }
+
   const { data: group, error } = await supabase
     .from("groups")
-    .select("*")
-    .eq("invitation_code", code.toUpperCase().trim())
+    .select(`
+      *,
+      group_members(count)
+    `)
+    .eq("invitation_code", cleanCode)
+    .is("deleted_at", null)
     .single();
 
   if (error || !group) {
     throw new Error("Código inválido");
+  }
+
+  // Asegurar que exista el perfil del usuario antes de insertarlo en group_members
+  let { data: profile } = await supabase
+    .from("profiles")
+    .select("id, username")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!profile) {
+    const fallbackUsername =
+      user.user_metadata?.username ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Usuario";
+
+    const { data: createdProfile } = await supabase
+      .from("profiles")
+      .upsert({ id: user.id, username: fallbackUsername }, { onConflict: "id" })
+      .select("id, username")
+      .maybeSingle();
+
+    profile = createdProfile || { id: user.id, username: fallbackUsername };
   }
 
   const { error: joinError } = await supabase
@@ -380,28 +429,41 @@ export async function joinGroupByCode(code) {
       user_id: user.id,
     });
 
-    if (joinError?.code === "23505") {
-      throw new Error("Ya estás en este grupo");
+  if (joinError?.code === "23505") {
+    throw new Error("Ya estás en este grupo");
+  }
+
+  if (joinError) throw joinError;
+
+  try {
+    if (group.owner_id !== user.id) {
+      await createNotification({
+        user_id: group.owner_id,
+        group_id: group.group_id,
+        type: "member_joined",
+        message: `${profile?.username || "Usuario"} se ha unido al grupo "${group.name}"`,
+        created_by: user.id,
+      });
     }
-  
-    if (joinError) throw joinError;
+  } catch (notifError) {
+    console.warn("No se pudo crear la notificación al unirse:", notifError);
+  }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("username ")
-    .eq("id", user.id)
-    .single();
+  const normalizedGroup = {
+    ...group,
+    id: group.group_id,
+    members_count: (group.group_members?.[0]?.count || 0) + 1,
+    progress: group.progress || 0,
+    updated_at: group.updated_at || group.created_at,
+  };
 
-  await createNotification({
-    user_id: group.owner_id,
-    group_id: group.group_id,
-    type: "member_joined",
-    message: `${profile?.username || "Usuario"} se ha unido al grupo "${group.name}"`,
-    created_by: user.id,
-  });
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("group-joined", { detail: normalizedGroup })
+    );
+  }
 
-
-  return group;
+  return normalizedGroup;
 }
 
 export async function fetchOwnedGroups() {
@@ -441,11 +503,15 @@ export async function leaveGroup(groupId) {
 
   const { data: group, error: groupError } = await supabase
     .from("groups")
-    .select("*")
+    .select("group_id, name, owner_id")
     .eq("group_id", groupId)
     .single();
 
   if (groupError) throw groupError;
+
+  if (group.owner_id === user.id) {
+    throw new Error("Sos el creador de este grupo. Si querés salir, podés eliminarlo desde las opciones del proyecto.");
+  }
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -461,13 +527,17 @@ export async function leaveGroup(groupId) {
 
   if (error) throw error;
 
-  await createNotification({
-    user_id: group.owner_id,
-    group_id: groupId,
-    type: "member_left",
-    message: `${profile?.username || "Un usuario"} abandonó el grupo "${group.name}"`,
-    created_by: user.id,
-  });
+  try {
+    await createNotification({
+      user_id: group.owner_id,
+      group_id: groupId,
+      type: "member_left",
+      message: `${profile?.username || "Un usuario"} abandonó el grupo "${group.name}"`,
+      created_by: user.id,
+    });
+  } catch (notifError) {
+    console.warn("No se pudo enviar la notificación de abandono:", notifError);
+  }
 
   return true;
 }
