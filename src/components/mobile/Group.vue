@@ -112,19 +112,6 @@
           <p>Miembros: {{ group.members_count || 0 }}</p>
         </div>
 
-        <div>
-          <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
-            <span>Progreso</span>
-            <span>{{ group.progress || 0 }}%</span>
-          </div>
-          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-            <div
-              class="h-2 rounded-full bg-sky-600"
-              :style="{ width: (group.progress || 0) + '%' }"
-            ></div>
-          </div>
-        </div>
-
         <router-link
           :to="`/group/${group.id}`"
           class="mt-3 text-sm font-semibold text-sky-600 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 transition text-center block"
@@ -381,7 +368,6 @@ async function handleExternalGroupJoined(event) {
         ...joinedGroup,
         id: joinedId,
         members_count: joinedGroup.members_count || 1,
-        progress: joinedGroup.progress || 0,
       });
     }
   }

@@ -2,6 +2,9 @@ import { supabase } from './supabase.js';
 import { createNotification } from './notification';
 import { capitalize } from '../utils/format.js';
 
+export const MAX_GROUPS_PER_USER = 3;
+export const MAX_MEMBERS_PER_GROUP = 5;
+
 function generateCode(length = 6) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let result = "";
@@ -16,6 +19,31 @@ export async function createGroup(name, due_date) {
   
   if (!user) {
     throw new Error("Usuario no autenticado");
+  }
+
+  // 1. Verificar grupos creados por el usuario (sin usar head: true)
+  const { data: ownedGroups, error: ownedError } = await supabase
+    .from("groups")
+    .select("group_id")
+    .eq("owner_id", user.id)
+    .is("deleted_at", null);
+
+  if (ownedError) {
+    throw new Error("No se pudo verificar el límite de grupos.");
+  }
+
+  // 2. Verificar también el total de grupos activos del usuario (creados + unidos)
+  const currentGroups = await fetchGroups();
+
+  if (
+    (ownedGroups?.length || 0) >= MAX_GROUPS_PER_USER ||
+    currentGroups.length >= MAX_GROUPS_PER_USER
+  ) {
+    const limitErr = new Error(
+      `Alcanzaste el límite de ${MAX_GROUPS_PER_USER} grupos en el plan gratuito. Pasate al Plan Premium para crear grupos ilimitados.`
+    );
+    limitErr.code = "LIMIT_REACHED";
+    throw limitErr;
   }
 
   // Asegurar que el creador tenga fila en "profiles"
@@ -50,7 +78,16 @@ export async function createGroup(name, due_date) {
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (error.message?.includes("LIMIT_REACHED")) {
+      const limitErr = new Error(
+        `Alcanzaste el límite de ${MAX_GROUPS_PER_USER} grupos en el plan gratuito. Pasate al Plan Premium para crear grupos ilimitados.`
+      );
+      limitErr.code = "LIMIT_REACHED";
+      throw limitErr;
+    }
+    throw error;
+  }
 
   const { error: memberError } = await supabase
     .from("group_members")
@@ -123,7 +160,6 @@ export async function fetchGroups() {
   });
 
   const allGroups = Array.from(map.values());
-
   const allGroupIds = allGroups.map(g => g.group_id);
 
   let lastMessages = new Map();
@@ -281,6 +317,20 @@ export async function restoreGroup(groupId) {
     throw new Error("Usuario no autenticado");
   }
 
+  const { data: ownedGroups, error: countError } = await supabase
+    .from("groups")
+    .select("group_id")
+    .eq("owner_id", user.id)
+    .is("deleted_at", null);
+
+  if (countError) throw countError;
+
+  if ((ownedGroups?.length || 0) >= MAX_GROUPS_PER_USER) {
+    throw new Error(
+      `Ya tenés ${MAX_GROUPS_PER_USER} grupos activos. Eliminá alguno o pasate al Plan Premium para restaurar este grupo.`
+    );
+  }
+
   const { data, error } = await supabase
     .from('groups')
     .update({ deleted_at: null })
@@ -399,7 +449,34 @@ export async function joinGroupByCode(code) {
     throw new Error("Código inválido");
   }
 
-  // Asegurar que exista el perfil del usuario antes de insertarlo en group_members
+  const { data: existingMember } = await supabase
+    .from("group_members")
+    .select("user_id")
+    .eq("group_id", group.group_id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (existingMember) {
+    throw new Error("Ya estás en este grupo");
+  }
+
+  const { data: membersRows, error: membersCountError } = await supabase
+    .from("group_members")
+    .select("user_id")
+    .eq("group_id", group.group_id);
+
+  if (membersCountError) throw membersCountError;
+
+  const currentMembers = membersRows?.length || group.group_members?.[0]?.count || 0;
+
+  if (currentMembers >= MAX_MEMBERS_PER_GROUP) {
+    const limitErr = new Error(
+      `Este grupo alcanzó el límite de ${MAX_MEMBERS_PER_GROUP} miembros en el plan gratuito. Para sumar más integrantes es necesario pasarse al Plan Premium.`
+    );
+    limitErr.code = "LIMIT_REACHED";
+    throw limitErr;
+  }
+
   let { data: profile } = await supabase
     .from("profiles")
     .select("id, username")
@@ -433,7 +510,16 @@ export async function joinGroupByCode(code) {
     throw new Error("Ya estás en este grupo");
   }
 
-  if (joinError) throw joinError;
+  if (joinError) {
+    if (joinError.message?.includes("LIMIT_REACHED")) {
+      const limitErr = new Error(
+        `Este grupo alcanzó el límite de ${MAX_MEMBERS_PER_GROUP} miembros en el plan gratuito. Para sumar más integrantes es necesario pasarse al Plan Premium.`
+      );
+      limitErr.code = "LIMIT_REACHED";
+      throw limitErr;
+    }
+    throw joinError;
+  }
 
   try {
     if (group.owner_id !== user.id) {
@@ -452,7 +538,7 @@ export async function joinGroupByCode(code) {
   const normalizedGroup = {
     ...group,
     id: group.group_id,
-    members_count: (group.group_members?.[0]?.count || 0) + 1,
+    members_count: currentMembers + 1,
     progress: group.progress || 0,
     updated_at: group.updated_at || group.created_at,
   };

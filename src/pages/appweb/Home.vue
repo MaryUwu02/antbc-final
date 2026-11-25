@@ -27,7 +27,6 @@
           <Group
             :key="groupsKey"
             :search="search"
-            @view-group="showGroupDetail"
           />
         </div>
 
@@ -35,7 +34,7 @@
 
           <div>
             <Reminder
-              :reminders="reminders"
+              :reminders="sortedReminders"
               @updated="handleUpdatedReminder"
               @deleted="handleDeletedReminder"
             />
@@ -58,32 +57,11 @@
           </div>
 
           <CalendarWidget
-            :reminders="reminders"
+            :reminders="sortedReminders"
             @select-date="openReminderModal"
           />
         </div>
 
-      </template>
-
-      <template v-else-if="selectedGroupId && !showSeguimiento && !selectedMemberId">
-        <GroupDetail
-          :id="selectedGroupId"
-          @back="goBackToHome"
-          @open-seguimiento="openSeguimiento"
-        />
-      </template>
-
-      <template v-else-if="showSeguimiento && !selectedMemberId">
-        <Seguimiento
-          @view-member="showMemberDetail"
-        />
-      </template>
-
-      <template v-else-if="selectedMemberId">
-        <MemberDetail
-          :id="selectedMemberId"
-          @back="closeMemberDetail"
-        />
       </template>
 
       <NewGroupModal
@@ -116,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { supabase } from "../../services/supabase";
 import { getReminders } from "../../services/reminder.js";
 import NavMobile from "../../components/mobile/NavMobile.vue";
@@ -126,17 +104,11 @@ import Welcome from "../../components/mobile/Welcome.vue";
 import Group from "../../components/mobile/Group.vue";
 import Reminder from "../../components/mobile/Reminder.vue";
 import CalendarWidget from "../../components/mobile/CalendarWidget.vue";
-import GroupDetail from "../../components/mobile/GroupDetail.vue";
-import Seguimiento from "../../components/mobile/Seguimiento.vue";
-import MemberDetail from "../../components/mobile/MemberDetailPage.vue";
 import NewGroupModal from "../../components/NewGroupModal.vue";
 import JoinGroupModal from "../../components/JoinGroupModal.vue";
 import BaseModal from "../../components/BaseModal.vue";
 import ReminderModal from "../../components/ReminderModal.vue";
 
-const selectedGroupId = ref(null);
-const showSeguimiento = ref(false);
-const selectedMemberId = ref(null);
 const showCreateGroupModal = ref(false);
 const showJoinModal = ref(false);
 const search = ref("");
@@ -145,6 +117,53 @@ const showReminderModal = ref(false);
 const selectedDate = ref(null);
 const groupsKey = ref(0);
 const showWelcomeMessage = ref(false);
+
+function parseReminderTimestamp(reminder) {
+  const rawDate = reminder?.date || reminder?.due_date || reminder?.reminder_date || reminder?.fecha;
+  if (!rawDate) return null;
+
+  const rawTime = reminder?.time || reminder?.hour || reminder?.hora || "00:00";
+
+  // Si viene como YYYY-MM-DD sin hora incluida, combinar con la hora para evitar desfases de zona horaria
+  if (typeof rawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+    const [year, month, day] = rawDate.trim().split("-").map(Number);
+    const [hours = 0, minutes = 0] = String(rawTime).split(":").map(Number);
+    return new Date(year, month - 1, day, hours, minutes, 0, 0).getTime();
+  }
+
+  const parsed = new Date(rawDate).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+const sortedReminders = computed(() => {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayMs = startOfToday.getTime();
+
+  return [...reminders.value].sort((a, b) => {
+    const timeA = parseReminderTimestamp(a);
+    const timeB = parseReminderTimestamp(b);
+
+    if (timeA === null && timeB === null) return 0;
+    if (timeA === null) return 1;
+    if (timeB === null) return -1;
+
+    const isUpcomingA = timeA >= todayMs;
+    const isUpcomingB = timeB >= todayMs;
+
+    // Priorizar recordatorios de hoy y próximos por encima de los vencidos
+    if (isUpcomingA && !isUpcomingB) return -1;
+    if (!isUpcomingA && isUpcomingB) return 1;
+
+    // Los próximos se ordenan del más cercano al más lejano
+    if (isUpcomingA && isUpcomingB) {
+      return timeA - timeB;
+    }
+
+    // Los vencidos se ordenan del más reciente al más antiguo
+    return timeB - timeA;
+  });
+});
 
 async function loadReminders() {
   try {
@@ -188,28 +207,6 @@ function handleDeletedReminder(id) {
   reminders.value = reminders.value.filter(
     reminder => reminder.id !== id
   );
-}
-
-function showGroupDetail(group) {
-  selectedGroupId.value = group.id;
-}
-
-function goBackToHome() {
-  selectedGroupId.value = null;
-  showSeguimiento.value = false;
-  selectedMemberId.value = null;
-}
-
-function openSeguimiento() {
-  showSeguimiento.value = true;
-}
-
-function showMemberDetail(member) {
-  selectedMemberId.value = member.id;
-}
-
-function closeMemberDetail() {
-  selectedMemberId.value = null;
 }
 
 async function refreshGroups() {

@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="file"
+    :to="`/mydocs/${file.id}`"
     class="bg-white rounded-2xl shadow border border-gray-100 overflow-visible flex flex-col justify-between"
   >
     <div>
@@ -12,9 +13,14 @@
 
       <div class="p-5 flex flex-col gap-3">
         <div class="flex justify-between items-start gap-2">
-          <h4 class="font-['Outfit'] font-medium text-lg text-gray-900 break-words">
-            {{ file.name }}
-          </h4>
+          <RouterLink
+            v-if="file"
+            :to="`/mydocs/${file.id}`"
+            class="hover:text-blue-800">
+              <h4 class="font-['Outfit'] underline font-medium text-lg text-[#140E0C] hover:text-blue-800 break-words">
+                {{ file.name }}
+              </h4>
+          </RouterLink>
 
           <div class="flex items-center gap-1 shrink-0">
             <button

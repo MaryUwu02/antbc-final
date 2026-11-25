@@ -95,13 +95,30 @@
         class="md:hidden fixed inset-0 z-50 bg-white flex flex-col"
       >
         <div class="shrink-0 px-5 py-4 flex items-center gap-3 border-b border-gray-100">
-          <button
-            type="button"
-            @click="selectedChat = null"
-            class="w-9 h-9 flex items-center justify-center text-[#332926] font-bold text-lg"
-          >
-            ←
-          </button>
+          <div class="relative group shrink-0">
+            <button
+              type="button"
+              @click="selectedChat = null"
+              aria-label="Volver a chats"
+              class="w-11 h-11 rounded-xl border border-[#e5dfd4]
+              bg-white text-[#8e867b] hover:text-[#4d4741]
+              hover:bg-[#faf8f3] flex items-center justify-center
+              transition-all duration-300"
+            >
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+
+            <span
+              class="absolute left-full top-1/2 -translate-y-1/2 ml-3
+              px-3 py-1.5 rounded-lg bg-black
+              text-white text-sm opacity-0 group-hover:opacity-100
+              pointer-events-none transition-all duration-200
+              whitespace-nowrap z-50 shadow-md"
+            >
+              Volver a chats
+            </span>
+          </div>
+
           <div
             class="w-10 h-10 rounded-full bg-[#140E0C] text-white flex items-center justify-center font-semibold"
           >

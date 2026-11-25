@@ -1,12 +1,9 @@
 <template>
     <BaseModal @close="close">
-
         <div class="relative bg-white rounded-2xl shadow p-6 w-full max-w-md z-10">
-
             <h2 class="font-['Outfit'] font-medium text-xl text-gray-900 mb-4">
                 {{ fileToEdit ? 'Editar archivo' : 'Crear nuevo archivo' }}
             </h2>
-
             <form @submit.prevent="onSubmit" class="space-y-4">
 
                 <div>
@@ -16,8 +13,11 @@
                     <input
                         v-model="form.name"
                         type="text"
-                        class="w-full px-4 py-2 rounded-lg border border-gray-300
-                        focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        class="w-full px-4 py-2.5 rounded-lg border border-gray-300
+                        bg-white text-gray-700
+                        focus:outline-none focus:ring-2 focus:ring-gray-300
+                        focus:border-gray-400 focus:shadow-md
+                        transition-all duration-300 ease-out"
                         :class="{ 'border-red-500': errors.name }"
                     />
                     <p v-if="errors.name" class="text-red-500 text-sm mt-1">
@@ -26,7 +26,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
                         Etiquetas
                     </label>
 
@@ -34,8 +34,11 @@
                         v-model="tagsInput"
                         type="text"
                         placeholder="Separa por comas; wireframes, speech, entrega..."
-                        class="w-full px-4 py-2 rounded-lg border border-gray-300
-                        focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        class="w-full px-4 py-2.5 rounded-lg border border-gray-300
+                        bg-white text-gray-700
+                        focus:outline-none focus:ring-2 focus:ring-gray-300
+                        focus:border-gray-400 focus:shadow-md
+                        transition-all duration-300 ease-out"
                     />
 
                     <div class="flex flex-wrap gap-2 mt-2">
@@ -50,23 +53,34 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
                         Imagen (opcional)
                     </label>
 
-                    <input
-                        type="file"
-                        accept="image/*"
-                        @change="onImageChange"
-                        class="w-full text-sm"
-                    />
+                    <label
+                        class="border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-[#0A88C4] transition"
+                    >
+                        <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400"></i>
 
-                    <div v-if="imagePreview" class="mt-2">
-                        <img
-                            :src="imagePreview"
-                            class="w-full h-40 object-cover rounded-lg border"
+                        <span class="text-sm text-gray-500">
+                            Seleccioná una imagen
+                        </span>
+
+                        <span class="text-xs text-gray-400">
+                            Cualquier formato de imagen
+                        </span>
+
+                        <input
+                            type="file"
+                            accept="image/*"
+                            class="hidden"
+                            @change="onImageChange"
                         />
-                    </div>
+                    </label>
+
+                    <p v-if="form.image" class="text-xs text-gray-500 mt-2">
+                        {{ form.image.name }}
+                    </p>
                 </div>
 
                 <p v-if="submitError" class="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
@@ -92,11 +106,8 @@
                             : (fileToEdit ? "Guardar" : "Crear") }}
                     </button>
                 </div>
-
             </form>
-
         </div>
-
     </BaseModal>
 </template>
 
@@ -130,7 +141,6 @@ const form = ref({
 const tagsInput = ref(
     Array.isArray(props.fileToEdit?.tags) ? props.fileToEdit.tags.join(", ") : ""
 )
-const imagePreview = ref(props.fileToEdit?.image_url || null)
 
 const errors = ref({
     name: null
@@ -159,7 +169,6 @@ function onImageChange(e) {
     if (!file) return
 
     form.value.image = file
-    imagePreview.value = URL.createObjectURL(file)
 }
 
 async function onSubmit() {

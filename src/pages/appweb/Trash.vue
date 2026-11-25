@@ -68,19 +68,6 @@
                 <p>Miembros: {{ group.members_count || 0 }}</p>
               </div>
 
-              <div>
-                <div class="flex justify-between text-xs text-gray-500 mb-1">
-                  <span>Progreso</span>
-                  <span>{{ group.progress || 0 }}%</span>
-                </div>
-                <div class="w-full bg-gray-200 rounded-full h-2">
-                  <div
-                    class="h-2 rounded-full"
-                    :style="{ width: (group.progress || 0) + '%', backgroundColor: '#0A88C4' }"
-                  ></div>
-                </div>
-              </div>
-
               <router-link
                 :to="`/group/${group.id}`"
                 class="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-800 transition text-center block"

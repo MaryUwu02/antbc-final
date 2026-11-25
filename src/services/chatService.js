@@ -62,6 +62,48 @@ export async function fetchGroupMessages(groupId) {
     });
 }
 
+export async function fetchNewGroupMessages(groupId, afterTimestamp) {
+    if (!groupId) return [];
+
+    let query = supabase
+        .from('messages')
+        .select('id, group_id, user_id, text, created_at')
+        .eq('group_id', groupId)
+        .order('created_at', { ascending: true });
+
+    if (afterTimestamp) {
+        query = query.gt('created_at', afterTimestamp);
+    }
+
+    const { data: messagesData, error } = await query;
+    if (error || !messagesData?.length) return [];
+
+    const userIds = [...new Set(messagesData.map(m => m.user_id).filter(Boolean))];
+    let profilesMap = {};
+
+    if (userIds.length > 0) {
+        const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('id, username')
+            .in('id', userIds);
+
+        if (profilesData) {
+            profilesMap = Object.fromEntries(
+                profilesData.map(p => [p.id, p])
+            );
+        }
+    }
+
+    return messagesData.map(msg => {
+        const profile = profilesMap[msg.user_id] || null;
+        return {
+            ...msg,
+            sender_name: profile?.username || 'Usuario',
+            profiles: profile
+        };
+    });
+}
+
 export async function sendMessage(groupId, text) {
     if (!groupId) {
         throw new Error('No se encontró el ID del grupo.');
@@ -80,7 +122,6 @@ export async function sendMessage(groupId, text) {
         throw new Error('Usuario no autenticado.');
     }
 
-    // Verificar o crear la fila en "profiles" ANTES de insertar en "messages"
     let { data: profile } = await supabase
         .from('profiles')
         .select('id, username')
@@ -153,11 +194,10 @@ export function subscribeToNewMessage(groupId, callback) {
             {
                 event: 'INSERT',
                 schema: 'public',
-                table: 'messages',
-                filter: `group_id=eq.${groupId}`
+                table: 'messages'
             },
             payload => {
-                if (payload?.new) {
+                if (payload?.new && payload.new.group_id === groupId) {
                     callback(payload.new);
                 }
             }
@@ -166,7 +206,7 @@ export function subscribeToNewMessage(groupId, callback) {
             'broadcast',
             { event: 'new-message' },
             ({ payload }) => {
-                if (payload) {
+                if (payload && (!payload.group_id || payload.group_id === groupId)) {
                     callback(payload);
                 }
             }

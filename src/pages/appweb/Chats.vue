@@ -138,6 +138,7 @@
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import {
   fetchGroupMessages,
+  fetchNewGroupMessages,
   fetchGroupMemberProfiles,
   sendMessage,
   subscribeToNewMessage,
@@ -163,6 +164,7 @@ const loadingMessages = ref(true)
 const isSending = ref(false)
 const sendError = ref('')
 const profilesById = ref({})
+let pollInterval = null
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -255,10 +257,78 @@ async function resolveUserProfile(userId) {
   return 'Usuario'
 }
 
+async function handleIncomingMessage(incoming) {
+  if (!incoming || (incoming.group_id && incoming.group_id !== props.groupId)) {
+    return
+  }
+
+  if (messages.value.some(m => m.id === incoming.id)) {
+    return
+  }
+
+  if (incoming.user_id === currentUserId.value) {
+    const tempIdx = messages.value.findIndex(
+      m => String(m.id).startsWith('temp-') && m.text === incoming.text
+    )
+    if (tempIdx !== -1) {
+      messages.value[tempIdx] = {
+        ...incoming,
+        sender_name: profilesById.value[incoming.user_id] || 'Usuario'
+      }
+      return
+    }
+  }
+
+  const username = await resolveUserProfile(incoming.user_id)
+  const enriched = {
+    ...incoming,
+    sender_name: username,
+    profiles: { username }
+  }
+
+  messages.value.push(enriched)
+  emit('message-received', enriched)
+  await scrollToBottom()
+}
+
+function startPollingFallback() {
+  stopPollingFallback()
+  pollInterval = setInterval(async () => {
+    if (!props.groupId || loadingMessages.value) return
+
+    const persistedMessages = messages.value.filter(
+      m => !String(m.id).startsWith('temp-')
+    )
+    const lastTimestamp = persistedMessages.length
+      ? persistedMessages[persistedMessages.length - 1].created_at
+      : null
+
+    try {
+      const fresh = await fetchNewGroupMessages(props.groupId, lastTimestamp)
+      for (const msg of fresh) {
+        if (msg.sender_name && msg.sender_name !== 'Usuario') {
+          profilesById.value[msg.user_id] = msg.sender_name
+        }
+        await handleIncomingMessage(msg)
+      }
+    } catch {
+      // Silencioso en segundo plano
+    }
+  }, 2500)
+}
+
+function stopPollingFallback() {
+  if (pollInterval) {
+    clearInterval(pollInterval)
+    pollInterval = null
+  }
+}
+
 const loadChat = async () => {
   if (!props.groupId) return
   loadingMessages.value = true
   sendError.value = ''
+  stopPollingFallback()
 
   try {
     if (chatChannel.value) {
@@ -287,40 +357,9 @@ const loadChat = async () => {
 
     chatChannel.value = subscribeToNewMessage(
       props.groupId,
-      async (incoming) => {
-        if (incoming.group_id && incoming.group_id !== props.groupId) {
-          return
-        }
-
-        if (messages.value.some(m => m.id === incoming.id)) {
-          return
-        }
-
-        if (incoming.user_id === currentUserId.value) {
-          const tempIdx = messages.value.findIndex(
-            m => String(m.id).startsWith('temp-') && m.text === incoming.text
-          )
-          if (tempIdx !== -1) {
-            messages.value[tempIdx] = {
-              ...incoming,
-              sender_name: profilesById.value[incoming.user_id] || 'Usuario'
-            }
-            return
-          }
-        }
-
-        const username = await resolveUserProfile(incoming.user_id)
-        const enriched = {
-          ...incoming,
-          sender_name: username,
-          profiles: { username }
-        }
-
-        messages.value.push(enriched)
-        emit('message-received', enriched)
-        await scrollToBottom()
-      }
+      handleIncomingMessage
     )
+    startPollingFallback()
   } catch (error) {
     console.error('Error al cargar el chat:', error)
     loadingMessages.value = false
@@ -372,7 +411,6 @@ const handleSubmit = async () => {
 
     emit('message-sent', saved)
 
-    // Broadcast aislado para que nunca revierta un mensaje ya guardado en BD
     try {
       if (chatChannel.value) {
         await chatChannel.value.send({
@@ -424,6 +462,7 @@ watch(
 )
 
 onBeforeUnmount(async () => {
+  stopPollingFallback()
   if (chatChannel.value) {
     await removeChatChannel(chatChannel.value)
     chatChannel.value = null

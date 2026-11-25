@@ -1,11 +1,5 @@
 <template>
   <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
-    <button
-      type="button"
-      class="w-full sm:w-auto justify-center text-center px-4 sm:px-6 py-2 rounded-lg font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center"
-    >
-      Seguimiento
-    </button>
 
     <router-link
       :to="`/pomodorocomponent/${groupId}`"
