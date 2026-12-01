@@ -252,8 +252,8 @@ const groupedReminders = computed(() => {
   const groups = {}
   const sorted = [...reminders.value].sort(
     (a, b) => {
-      return String(a.date).localeCompare(
-        String(b.date)
+      return String(b.date).localeCompare(
+        String(a.date)
       )
     }
   )

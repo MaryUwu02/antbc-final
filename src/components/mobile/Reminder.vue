@@ -131,7 +131,11 @@ const showDeleteReminderModal = ref(false)
 const reminderToDelete = ref(null)
 
 const visibleReminders = computed(() => {
-  return props.reminders.slice(0, props.limit)
+  const sorted = [...props.reminders].sort((a, b) => {
+    return String(b.date).localeCompare(String(a.date))
+  })
+
+  return sorted.slice(0, props.limit)
 })
 
 function formatDate(dateStr) {

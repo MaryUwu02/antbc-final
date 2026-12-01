@@ -71,15 +71,6 @@
                         </span>
                     </p>
                 </div>
-                <!-- <div>
-                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                    Creado por
-                </p>
-
-                <p class="text-sm text-gray-700">
-                    {{ reminder.profiles?.username || "Usuario" }}
-                </p>
-                </div> -->
             </div>
         </div>
     </BaseModal>
