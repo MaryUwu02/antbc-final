@@ -2,7 +2,7 @@
   <div class="flex min-h-screen">
     <NavMobile />
 
-    <main class="flex-1 p-4 md:p-6 pt-20 pb-20 md:pt-6 md:pb-6">
+    <main class="flex-1 p-4 md:p-6 pt-20 pb-24 md:pt-6 md:pb-6">
       <h1 class="font-['Outfit'] font-bold text-3xl mb-4">
         Notificaciones
       </h1>
@@ -37,22 +37,33 @@
         <div
           v-for="notification in notifications"
           :key="notification.notification_id"
-          class="rounded-xl p-4 border border-gray-100 flex justify-between items-start"
+          class="rounded-xl p-4 border border-gray-100 flex justify-between items-start gap-3"
           style="background-color: #F9FAFE;"
         >
-          <div>
-            <p class="text-gray-800">
-              {{ notification.message }}
-            </p>
+          <div class="flex items-start gap-3 min-w-0">
+            <div
+              class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+              :class="getTypeBadge(notification.type).bg"
+            >
+              <i :class="[getTypeBadge(notification.type).icon, getTypeBadge(notification.type).text, 'text-sm']"></i>
+            </div>
 
-            <p class="text-xs text-gray-400 mt-1">
-              {{ formatDate(notification.created_at) }}
-            </p>
+            <div class="min-w-0">
+              <p class="text-gray-800 text-sm sm:text-base leading-snug">
+                {{ notification.message }}
+              </p>
+
+              <p class="text-xs text-gray-400 mt-1">
+                {{ formatDate(notification.created_at) }}
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             @click="removeNotification(notification.notification_id)"
-            class="text-gray-400 hover:text-red-500 transition"
+            aria-label="Eliminar notificación"
+            class="text-gray-400 hover:text-red-500 transition shrink-0 px-1"
           >
             ✕
           </button>
@@ -63,7 +74,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import NavMobile from "../../components/mobile/NavMobile.vue";
 import Loader from "../../components/Loader.vue";
 import { supabase } from "../../services/supabase";
@@ -75,6 +86,32 @@ import {
 
 const notifications = ref([]);
 const loading = ref(true);
+let notiChannel = null;
+
+function getTypeBadge(type) {
+  switch (type) {
+    case "member_joined":
+      return { icon: "fa-solid fa-user-plus", bg: "bg-emerald-100", text: "text-emerald-600" };
+    case "member_left":
+      return { icon: "fa-solid fa-user-minus", bg: "bg-gray-200", text: "text-gray-600" };
+    case "member_kicked":
+      return { icon: "fa-solid fa-user-xmark", bg: "bg-red-100", text: "text-red-600" };
+    case "group_deleted":
+      return { icon: "fa-solid fa-trash-can", bg: "bg-red-100", text: "text-red-600" };
+    case "document_created":
+      return { icon: "fa-solid fa-file-circle-plus", bg: "bg-sky-100", text: "text-sky-600" };
+    case "document_updated":
+      return { icon: "fa-solid fa-pen-to-square", bg: "bg-amber-100", text: "text-amber-600" };
+    case "task_created":
+      return { icon: "fa-solid fa-list-check", bg: "bg-emerald-100", text: "text-emerald-600" };
+    case "file_uploaded":
+      return { icon: "fa-solid fa-paperclip", bg: "bg-purple-100", text: "text-purple-600" };
+    case "link_added":
+      return { icon: "fa-solid fa-link", bg: "bg-orange-100", text: "text-[#E3562B]" };
+    default:
+      return { icon: "fa-regular fa-bell", bg: "bg-gray-200", text: "text-gray-600" };
+  }
+}
 
 function formatDate(date) {
   return new Date(date).toLocaleString();
@@ -104,11 +141,42 @@ onMounted(async () => {
     if (user?.id) {
       const latestCreatedAt = notifications.value[0]?.created_at || null;
       markNotificationsAsSeen(user.id, latestCreatedAt);
+
+      notiChannel = supabase
+        .channel(`notifications-view-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${user.id}`
+          },
+          payload => {
+            const incoming = payload?.new;
+            if (!incoming) return;
+            const exists = notifications.value.some(
+              n => n.notification_id === incoming.notification_id
+            );
+            if (!exists) {
+              notifications.value.unshift(incoming);
+              markNotificationsAsSeen(user.id, incoming.created_at);
+            }
+          }
+        )
+        .subscribe();
     }
   } catch (error) {
     console.error(error);
   } finally {
     loading.value = false;
+  }
+});
+
+onUnmounted(async () => {
+  if (notiChannel) {
+    await supabase.removeChannel(notiChannel);
+    notiChannel = null;
   }
 });
 </script>

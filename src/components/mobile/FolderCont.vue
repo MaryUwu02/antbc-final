@@ -3,13 +3,13 @@
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-w-0">
 
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 max-w-full">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
 
                 <button
                     @click="activeFilter = 'all'"
                     :class="activeFilter === 'all'
                         ? 'bg-[#140E0C] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'"
+                        : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-xl text-sm font-medium transition shrink-0"
                 >
                     Todo
@@ -19,7 +19,7 @@
                     @click="activeFilter = 'document'"
                     :class="activeFilter === 'document'
                         ? 'bg-[#140E0C] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'"
+                        : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-xl text-sm font-medium transition shrink-0"
                 >
                     Documentos
@@ -29,7 +29,7 @@
                     @click="activeFilter = 'file'"
                     :class="activeFilter === 'file'
                         ? 'bg-[#140E0C] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'"
+                        : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-xl text-sm font-medium transition shrink-0"
                 >
                     Archivos
@@ -39,7 +39,7 @@
                     @click="activeFilter = 'task'"
                     :class="activeFilter === 'task'
                         ? 'bg-[#140E0C] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'"
+                        : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-xl text-sm font-medium transition shrink-0"
                 >
                     Tareas
@@ -49,7 +49,7 @@
                     @click="activeFilter = 'link'"
                     :class="activeFilter === 'link'
                         ? 'bg-[#140E0C] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'"
+                        : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-xl text-sm font-medium transition shrink-0"
                 >
                     Enlaces
@@ -356,6 +356,15 @@ function deleteItem() {
 </script>
 
 <style scoped>
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 .fade-scale-enter-active,
 .fade-scale-leave-active {
     transition: all 0.15s ease;

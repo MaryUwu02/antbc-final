@@ -1,5 +1,3 @@
-<!-- Organizamos los documentos, archivos, tareas y enlaces de la carpeta -->
-
 <template>
     <div class="w-full min-w-0 flex flex-col gap-3">
 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+import { notifyGroupActivity, notifyDocumentEdited } from './notification.js'
 
 function normalizeFile(row) {
   if (!row) return null
@@ -57,7 +58,24 @@ export async function getGroupFiles(groupId) {
   return (data || []).map(normalizeFile)
 }
 
-export async function createFile({ groupId, name, tags = [], imageFile = null, content = '' }) {
+function resolveActivityType({ type, name = '', content = '', imageFile = null, tags = [] }) {
+  if (type) return type
+  const lowerName = name.toLowerCase()
+  const lowerTags = Array.isArray(tags) ? tags.map(t => t.toLowerCase()) : []
+
+  if (lowerTags.includes('tarea') || lowerTags.includes('task') || lowerName.startsWith('tarea:')) {
+    return 'task_created'
+  }
+  if (lowerTags.includes('enlace') || lowerTags.includes('link') || /^https?:\/\//i.test(name.trim())) {
+    return 'link_added'
+  }
+  if (imageFile || /\.(pdf|docx?|xlsx?|pptx?|zip|rar|png|jpe?g|gif|webp|mp4|mp3)$/i.test(lowerName)) {
+    return 'file_uploaded'
+  }
+  return 'document_created'
+}
+
+export async function createFile({ groupId, name, tags = [], imageFile = null, content = '', type = null }) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Usuario no autenticado')
 
@@ -88,7 +106,18 @@ export async function createFile({ groupId, name, tags = [], imageFile = null, c
     .single()
 
   if (error) throw error
-  return normalizeFile(data)
+
+  const normalized = normalizeFile(data)
+  const activityType = resolveActivityType({ type, name: cleanName, content, imageFile, tags: cleanTags })
+
+  await notifyGroupActivity({
+    groupId,
+    fileId: normalized?.id,
+    type: activityType,
+    itemName: cleanName
+  }).catch(() => {})
+
+  return normalized
 }
 
 export async function updateFile(fileId, fields) {
@@ -114,7 +143,22 @@ export async function updateFile(fileId, fields) {
     .single()
 
   if (error) throw error
-  return normalizeFile(data)
+
+  const normalized = normalizeFile(data)
+
+  // Ignorar solo cambios de papelera, archivo o favoritos
+  const ignoredKeys = new Set(['is_favorite', 'archived_at', 'deleted_at', 'updated_at'])
+  const hasMeaningfulEdit = Object.keys(fields).some(k => !ignoredKeys.has(k))
+
+  if (hasMeaningfulEdit && normalized?.group_id) {
+    await notifyDocumentEdited({
+      groupId: normalized.group_id,
+      fileId: normalized.id,
+      documentName: normalized.name
+    }).catch(() => {})
+  }
+
+  return normalized
 }
 
 export async function toggleFavoriteFile(fileId, isFavorite) {

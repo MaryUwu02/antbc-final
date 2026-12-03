@@ -99,6 +99,8 @@
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { supabase } from '../../services/supabase.js'
+import { notifyDocumentEdited } from '../../services/notification.js'
 
 import { useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
@@ -118,6 +120,7 @@ const title = ref('Documento sin título')
 const saveStatus = ref('saved')
 const loading = ref(true)
 const loadError = ref('')
+const groupId = ref(null)
 
 let saveTimer = null
 let isLoadingDocument = true
@@ -143,9 +146,25 @@ const loadDocument = async () => {
         loadError.value = ''
 
         const documentData = await getGroupDocument(itemId)
+        if (!documentData) {
+            throw new Error('Documento no encontrado.')
+        }
 
-        if (String(documentData.folder_id) !== String(folderId)) {
+        const docFolderId = documentData.folder_id ?? documentData.file_id
+        if (docFolderId != null && String(docFolderId) !== String(folderId)) {
             throw new Error('El documento no pertenece a esta carpeta.')
+        }
+
+        groupId.value = documentData.group_id || null
+
+        if (!groupId.value && folderId) {
+            const { data: folderRow } = await supabase
+                .from('files')
+                .select('group_id')
+                .eq('id', folderId)
+                .maybeSingle()
+
+            groupId.value = folderRow?.group_id || null
         }
 
         title.value = documentData.name || 'Documento sin título'
@@ -156,10 +175,9 @@ const loadDocument = async () => {
                 false
             )
         }
-
     } catch (error) {
         console.error('Error al cargar el documento:', error)
-        loadError.value = 'No se pudo cargar el documento.'
+        loadError.value = error?.message || 'No se pudo cargar el documento.'
     } finally {
         loading.value = false
         isLoadingDocument = false
@@ -187,13 +205,22 @@ const saveDocument = async () => {
     try {
         saveStatus.value = 'saving'
 
+        const cleanTitle = title.value.trim() || 'Documento sin título'
+
         await updateGroupDocument(itemId, {
-            name: title.value.trim() || 'Documento sin título',
+            name: cleanTitle,
             content: editor.value.getHTML()
         })
 
         saveStatus.value = 'saved'
 
+        if (groupId.value) {
+            notifyDocumentEdited({
+                groupId: groupId.value,
+                fileId: `doc_${itemId}`,
+                documentName: cleanTitle
+            }).catch(() => {})
+        }
     } catch (error) {
         console.error('Error al guardar el documento:', error)
         saveStatus.value = 'error'

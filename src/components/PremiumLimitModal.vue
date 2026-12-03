@@ -32,6 +32,10 @@
         </p>
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-check text-[#34A469] text-xs"></i>
+          <span>Tableros Kanban y Seguimiento de avance</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-check text-[#34A469] text-xs"></i>
           <span>Elementos ilimitados por carpeta</span>
         </div>
         <div class="flex items-center gap-2">
@@ -73,7 +77,11 @@ import BaseModal from "./BaseModal.vue";
 const props = defineProps({
   limitType: {
     type: String,
-    default: "items", // 'items' | 'groups' | 'members'
+    default: "items", // 'items' | 'groups' | 'members' | 'feature'
+  },
+  featureName: {
+    type: String,
+    default: "",
   },
   currentCount: {
     type: Number,
@@ -88,6 +96,15 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 
 const content = computed(() => {
+  if (props.limitType === "feature") {
+    const name = props.featureName || "Esta herramienta";
+    return {
+      badge: "Herramienta exclusiva · Plan Premium",
+      title: `${name} está disponible en Plan Premium`,
+      description: `La vista de ${name} forma parte de las herramientas avanzadas de organización y productividad de AntBC. Pasate al Plan Premium para habilitarla en todos tus grupos.`,
+    };
+  }
+
   if (props.limitType === "groups") {
     const max = props.maxItems || 3;
     const count = props.currentCount ?? max;

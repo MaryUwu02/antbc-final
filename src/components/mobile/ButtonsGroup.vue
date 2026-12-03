@@ -1,29 +1,47 @@
 <template>
-  <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+  <div class="grid grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
 
     <router-link
       :to="`/pomodorocomponent/${groupId}`"
-      class="w-full sm:w-auto justify-center text-center px-4 sm:px-6 py-2 rounded-lg font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center"
+      class="w-full lg:w-auto h-10 justify-center text-center px-4 sm:px-5 rounded-lg font-semibold text-sm text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"
     >
-      Pomodoro
+      <span>Pomodoro</span>
     </router-link>
 
     <router-link
       :to="`/flashcard/${groupId}`"
-      class="w-full sm:w-auto justify-center text-center px-4 sm:px-6 py-2 rounded-lg font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center"
+      class="w-full lg:w-auto h-10 justify-center text-center px-4 sm:px-5 rounded-lg font-semibold text-sm text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"
     >
-      Flashcard
+      <span>Flashcard</span>
     </router-link>
 
-    <div ref="moreMenu" class="relative w-full sm:w-auto">
+    <button
+      type="button"
+      @click="$emit('premium-feature', 'Seguimiento')"
+      class="w-full lg:w-auto h-10 justify-center text-center px-4 sm:px-5 rounded-lg font-semibold text-sm text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"
+    >
+      <span>Seguimiento</span>
+      <i class="fa-solid fa-crown text-[11px] text-[#E3562B]"></i>
+    </button>
+
+    <button
+      type="button"
+      @click="$emit('premium-feature', 'Kanban')"
+      class="w-full lg:w-auto h-10 justify-center text-center px-4 sm:px-5 rounded-lg font-semibold text-sm text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"
+    >
+      <span>Kanban</span>
+      <i class="fa-solid fa-crown text-[11px] text-[#E3562B]"></i>
+    </button>
+
+    <div ref="moreMenu" class="relative col-span-2 lg:col-span-1 w-full lg:w-auto">
       <button
         type="button"
         @click="showMore = !showMore"
-        class="w-full sm:w-auto justify-center px-4 sm:px-6 py-2 rounded-lg font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center"
+        class="w-full lg:w-auto h-10 justify-center px-4 sm:px-5 rounded-lg font-semibold text-sm text-gray-800 bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"
       >
-        Más
+        <span>Más</span>
         <i
-          class="fa-solid fa-chevron-down ml-2 text-xs transition-transform duration-200"
+          class="fa-solid fa-chevron-down text-xs transition-transform duration-200"
           :class="{ 'rotate-180': showMore }"
         ></i>
       </button>
@@ -108,7 +126,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["invite", "leave"]);
+const emit = defineEmits(["invite", "leave", "premium-feature"]);
 const router = useRouter();
 
 const showMore = ref(false);

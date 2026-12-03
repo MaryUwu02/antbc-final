@@ -1,6 +1,5 @@
 <template>
   <div>
-    <!-- Sidebar Navigation Desktop -->
     <nav
       :class="[
         'hidden md:flex md:flex-col md:h-screen md:sticky md:top-0 py-4 transition-all duration-300 border-r border-black/10 dark:border-gray-800 bg-white dark:bg-gray-900 z-40',
@@ -37,7 +36,6 @@
             <div class="relative z-10 flex items-center justify-center">
               <i :class="[getIcon(link), 'w-5 h-5 text-center']"></i>
 
-              <!-- Aviso numérico exclusivo de Notificaciones (cambios de grupo) -->
               <span
                 v-if="link.path === '/notifications' && unreadNotiCount > 0"
                 class="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold leading-none text-white bg-red-500 rounded-full flex items-center justify-center ring-2 ring-white dark:ring-gray-900"
@@ -119,15 +117,15 @@
       </ul>
     </nav>
 
-    <!-- Header Móvil Superior -->
     <nav class="md:hidden fixed top-0 left-0 right-0 z-40 bg-white dark:bg-gray-900 border-b border-black/10 dark:border-gray-800 flex items-center justify-between px-4 py-3 h-16 transition-colors">
       <div class="flex items-center gap-3">
-        <img 
-          :src="userMenuOpen ? logoFull : logoIcon" 
-          alt="Logo" 
-          class="object-contain transition-all duration-300 dark:brightness-0 dark:invert" 
-          :class="userMenuOpen ? 'h-10 w-auto max-w-[150px]' : 'h-8 w-auto'"
-        />
+        <router-link to="/home" class="flex items-center">
+          <img 
+            :src="logoIcon" 
+            alt="AntBC" 
+            class="h-8 w-auto object-contain dark:brightness-0 dark:invert" 
+          />
+        </router-link>
       </div>
 
       <div class="relative">
@@ -183,7 +181,6 @@
       </div>
     </nav>
 
-    <!-- Menú Móvil Inferior -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-black/10 dark:border-gray-800 bg-white dark:bg-gray-900 pb-safe transition-colors">
       <ul class="flex items-center justify-around py-1">
         <li v-for="link in mobileLinks" :key="link.name" class="flex-1">
@@ -208,7 +205,6 @@
       </ul>
     </nav>
 
-    <!-- Modal de Cerrar Sesión -->
     <BaseModal v-if="showLogoutModal" @close="showLogoutModal = false">
       <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 w-full max-w-md z-10 transition-colors">
         <h2 class="font-['Outfit'] font-medium text-xl text-gray-900 dark:text-white mb-4">
@@ -426,9 +422,17 @@ const closeDropdown = (e) => {
   }
 }
 
+const handleVisibilitySync = () => {
+  if (document.visibilityState === 'visible') {
+    syncCounters()
+  }
+}
+
 onMounted(async () => {
   document.addEventListener('click', closeDropdown)
+  document.addEventListener('visibilitychange', handleVisibilitySync)
   window.addEventListener('notifications-seen', clearNotiBadgeLocally)
+  window.addEventListener('notifications-updated', syncCounters)
   window.addEventListener('chats-seen', clearChatBadgeLocally)
   window.addEventListener('group-joined', handleGroupMembershipChange)
   window.addEventListener('group-left', handleGroupMembershipChange)
@@ -437,7 +441,9 @@ onMounted(async () => {
 
 onUnmounted(async () => {
   document.removeEventListener('click', closeDropdown)
+  document.removeEventListener('visibilitychange', handleVisibilitySync)
   window.removeEventListener('notifications-seen', clearNotiBadgeLocally)
+  window.removeEventListener('notifications-updated', syncCounters)
   window.removeEventListener('chats-seen', clearChatBadgeLocally)
   window.removeEventListener('group-joined', handleGroupMembershipChange)
   window.removeEventListener('group-left', handleGroupMembershipChange)

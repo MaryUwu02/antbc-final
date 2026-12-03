@@ -8,10 +8,12 @@
           isVisible && 'animate-fade-up'
         ]"
       >
+        Planes
       </h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
 
+        <!-- USUARIO COMÚN -->
         <div
           :class="[
             'bg-white rounded-2xl shadow-lg p-6 sm:p-8 flex flex-col justify-between border border-gray-200 opacity-0',
@@ -21,11 +23,11 @@
         >
           <div>
             <h3 class="font-['Outfit'] text-2xl font-semibold text-gray-900 mb-4">
-              Plan Gratis
+              Usuario común
             </h3>
 
             <p class="text-gray-600 mb-6">
-              Ideal para comenzar y probar la plataforma sin costos.
+              Ideal para comenzar y organizar tus equipos sin costos.
             </p>
 
             <ul class="space-y-4 text-gray-700 mb-6">
@@ -33,21 +35,28 @@
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Hasta 3 proyectos activos.</span>
+                <span>Límite de 10 archivos por carpeta.</span>
               </li>
 
               <li class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Seguimiento básico de progreso.</span>
+                <span>Hasta 3 proyectos activos simultáneamente.</span>
               </li>
 
               <li class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Hasta 5 miembros en el equipo.</span>
+                <span>Límite de 5 integrantes por grupo.</span>
+              </li>
+
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
+                  <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Uso limitado de herramientas.</span>
               </li>
             </ul>
           </div>
@@ -57,12 +66,12 @@
               to="/register"
               class="inline-flex items-center justify-center px-5 py-3 rounded-2xl bg-gray-100 text-gray-900 font-semibold hover:bg-gray-200 transition-all duration-300 ease-in-out"
             >
-              Elegir Gratis
+              Comenzar Gratis
             </router-link>
           </div>
         </div>
 
-        <!-- PLAN PLUS -->
+        <!-- USUARIO PREMIUM -->
         <div
           :class="[
             'bg-white rounded-2xl shadow-lg p-6 sm:p-8 flex flex-col justify-between border border-gray-200 opacity-0',
@@ -72,11 +81,11 @@
         >
           <div>
             <h3 class="font-['Outfit'] text-2xl font-semibold text-gray-900 mb-4">
-              Plan Plus
+              Usuario premium
             </h3>
 
             <p class="text-gray-600 mb-6">
-              Perfecto para equipos que necesitan funciones avanzadas y mayor capacidad.
+              Perfecto para equipos que necesitan herramientas avanzadas y capacidad ilimitada.
             </p>
 
             <ul class="space-y-4 text-gray-700 mb-6">
@@ -84,28 +93,35 @@
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Proyectos ilimitados.</span>
+                <span>Uso ilimitado de proyectos.</span>
               </li>
 
               <li class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Panel de métricas en tiempo real.</span>
+                <span>Almacenamiento ampliado.</span>
               </li>
 
               <li class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Uso ilimitado del chatbot.</span>
+                <span>Uso ilimitado de herramientas.</span>
               </li>
 
               <li class="flex items-start gap-3">
                 <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
                   <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Espacio ampliado.</span>
+                <span>Cantidad de grupos ilimitados.</span>
+              </li>
+
+              <li class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-[#E85A2A] mt-1 shrink-0" viewBox="0 0 24 24" fill="none">
+                  <path d="M4.5 12.75l6 6 9-13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Enlazado de AntBC a Google Drive y Google Calendar.</span>
               </li>
             </ul>
           </div>
@@ -115,7 +131,7 @@
               to="/register"
               class="inline-flex items-center justify-center px-5 py-3 rounded-2xl font-semibold transition-all duration-300 ease-in-out btn-primary"
             >
-              Elegir Plus
+              Elegir Premium
             </router-link>
           </div>
         </div>

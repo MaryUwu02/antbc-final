@@ -44,33 +44,48 @@
     >
       <li
         v-for="chat in filteredChats"
-        :key="chat.id"
+        :key="chat.group_id || chat.id"
       >
         <button
           type="button"
           @click="$emit('select-chat', chat)"
-          class="w-full flex items-center gap-3 p-3 rounded-xl text-left transition"
-          :class="selectedChat?.id === chat.id
-            ? 'bg-[#F7F7F7]'
-            : 'hover:bg-[#F7F7F7]'"
+          class="relative w-full flex items-center gap-3 p-3 rounded-xl text-left border transition-all duration-200"
+          :class="getChatRowClasses(chat)"
         >
-          <div
-            class="w-11 h-11 rounded-full bg-[#140E0C] text-white flex items-center justify-center font-semibold shrink-0"
-          >
-            {{ chat.name?.charAt(0).toUpperCase() }}
+          <!-- Avatar con indicador en esquina -->
+          <div class="relative shrink-0">
+            <div
+              class="w-11 h-11 rounded-full flex items-center justify-center font-semibold transition-colors"
+              :class="(chat.unread_count || 0) > 0
+                ? 'bg-[#E3562B] text-white'
+                : 'bg-[#140E0C] text-white'"
+            >
+              {{ chat.name?.charAt(0).toUpperCase() }}
+            </div>
+
+            <span
+              v-if="(chat.unread_count || 0) > 0"
+              class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#E3562B] ring-2 ring-white"
+            ></span>
           </div>
 
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2">
               <span
-                class="font-semibold text-[#332926] truncate"
+                class="truncate transition-colors"
+                :class="(chat.unread_count || 0) > 0
+                  ? 'font-bold text-[#140E0C]'
+                  : 'font-semibold text-[#332926]'"
               >
                 {{ chat.name }}
               </span>
 
               <span
                 v-if="chat.last_message_at"
-                class="text-xs text-gray-400 shrink-0"
+                class="text-xs shrink-0"
+                :class="(chat.unread_count || 0) > 0
+                  ? 'font-bold text-[#E3562B]'
+                  : 'text-gray-400'"
               >
                 {{
                   new Date(chat.last_message_at).toLocaleTimeString(
@@ -84,11 +99,25 @@
                 }}
               </span>
             </div>
-            <span
-              class="block text-sm text-gray-500 truncate mt-0.5"
-            >
-              {{ chat.last_message || 'Todavía no hay mensajes' }}
-            </span>
+
+            <div class="flex items-center justify-between gap-2 mt-0.5">
+              <span
+                class="block text-sm truncate"
+                :class="(chat.unread_count || 0) > 0
+                  ? 'font-bold text-[#140E0C]'
+                  : 'text-gray-500'"
+              >
+                {{ chat.last_message || 'Todavía no hay mensajes' }}
+              </span>
+
+              <!-- Contador numérico de mensajes nuevos en la esquina -->
+              <span
+                v-if="(chat.unread_count || 0) > 0"
+                class="shrink-0 min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#E3562B] text-white text-[11px] font-bold flex items-center justify-center shadow-xs"
+              >
+                {{ chat.unread_count > 99 ? '99+' : chat.unread_count }}
+              </span>
+            </div>
           </div>
         </button>
       </li>
@@ -113,6 +142,23 @@ const props = defineProps({
 
 defineEmits(['select-chat'])
 const search = ref('')
+
+function isSelected(chat) {
+  if (!props.selectedChat) return false
+  const selectedId = props.selectedChat.group_id || props.selectedChat.id
+  const currentId = chat.group_id || chat.id
+  return selectedId === currentId
+}
+
+function getChatRowClasses(chat) {
+  if (isSelected(chat)) {
+    return 'bg-[#F7F7F7] border-gray-200'
+  }
+  if ((chat.unread_count || 0) > 0) {
+    return 'bg-[#FFF7F0] border-[#FBD9C2] hover:bg-[#FFEFE2]'
+  }
+  return 'bg-transparent border-transparent hover:bg-[#F7F7F7]'
+}
 
 const filteredChats = computed(() => {
   if (!search.value.trim()) {

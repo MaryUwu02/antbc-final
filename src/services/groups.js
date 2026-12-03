@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js';
-import { createNotification } from './notification';
+import { createNotification, notifyGroupActivity } from './notification';
 import { capitalize } from '../utils/format.js';
 
 export const MAX_GROUPS_PER_USER = 3;
@@ -522,15 +522,10 @@ export async function joinGroupByCode(code) {
   }
 
   try {
-    if (group.owner_id !== user.id) {
-      await createNotification({
-        user_id: group.owner_id,
-        group_id: group.group_id,
-        type: "member_joined",
-        message: `${profile?.username || "Usuario"} se ha unido al grupo "${group.name}"`,
-        created_by: user.id,
-      });
-    }
+    await notifyGroupActivity({
+      groupId: group.group_id,
+      type: "member_joined"
+    });
   } catch (notifError) {
     console.warn("No se pudo crear la notificación al unirse:", notifError);
   }
@@ -614,15 +609,18 @@ export async function leaveGroup(groupId) {
   if (error) throw error;
 
   try {
-    await createNotification({
-      user_id: group.owner_id,
-      group_id: groupId,
-      type: "member_left",
-      message: `${profile?.username || "Un usuario"} abandonó el grupo "${group.name}"`,
-      created_by: user.id,
+    await notifyGroupActivity({
+      groupId,
+      type: "member_left"
     });
   } catch (notifError) {
     console.warn("No se pudo enviar la notificación de abandono:", notifError);
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("group-left", { detail: { groupId } })
+    );
   }
 
   return true;

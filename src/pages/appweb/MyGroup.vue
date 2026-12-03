@@ -7,19 +7,16 @@
         <WelcomeGroup class="shrink-0 min-w-0" />
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 lg:max-w-3xl w-full min-w-0">
-          <!-- Barra de búsqueda grande -->
           <div class="w-full sm:flex-1 min-w-0">
             <Search v-model="searchQuery" />
           </div>
 
-          <!-- Botones de filtro (debajo de la barra en mobile, al lado en desktop) -->
-          <div class="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-            <!-- Botón desplegable de filtro por etiquetas -->
-            <div ref="tagDropdownRef" class="relative flex-1 sm:flex-initial min-w-0">
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+            <div ref="tagDropdownRef" class="relative w-full sm:w-auto min-w-0">
               <button
                 type="button"
                 @click="showTagDropdown = !showTagDropdown"
-                class="w-full sm:w-auto justify-center px-4 sm:px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2"
+                class="w-full sm:w-auto h-10 justify-center px-4 sm:px-5 rounded-lg font-semibold text-sm transition flex items-center gap-2"
                 :class="selectedTags.length > 0
                   ? 'bg-sky-100 text-sky-800 hover:bg-sky-200'
                   : 'text-gray-800 bg-gray-200 hover:bg-gray-300'"
@@ -85,11 +82,10 @@
               </transition>
             </div>
 
-            <!-- Botón aparte de Favoritos -->
             <button
               type="button"
               @click="onlyFavorites = !onlyFavorites"
-              class="flex-1 sm:flex-initial justify-center px-4 sm:px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 shrink-0"
+              class="w-full sm:w-auto h-10 justify-center px-4 sm:px-5 rounded-lg font-semibold text-sm transition flex items-center gap-2 shrink-0"
               :class="onlyFavorites
                 ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
                 : 'text-gray-800 bg-gray-200 hover:bg-gray-300'"
@@ -111,6 +107,13 @@
         @close="showInviteModal = false"
       />
 
+      <PremiumLimitModal
+        v-if="premiumFeatureModal"
+        limit-type="feature"
+        :feature-name="premiumFeatureModal"
+        @close="premiumFeatureModal = ''"
+      />
+
       <NewFileModal
         v-if="showCreateFileModal && group"
         :group-id="group.group_id"
@@ -120,7 +123,6 @@
         @updated="onFileUpdated"
       />
 
-      <!-- Modal de confirmación para enviar archivo a papelera -->
       <BaseModal v-if="fileToDelete" @close="closeDeleteFileModal">
         <div class="relative bg-white rounded-2xl shadow-xl p-6 w-full max-w-md z-10">
           <h2 class="font-['Outfit'] font-semibold text-xl text-gray-900 mb-2">
@@ -153,13 +155,14 @@
         </div>
       </BaseModal>
 
-      <div class="flex flex-col sm:items-end mb-6 gap-4 w-full">
+      <div class="flex flex-col lg:items-end mb-6 gap-4 w-full">
         <ButtonsGroup
           v-if="group"
           :group-id="group.group_id"
           @invite="showInviteModal = true"
           @new-file="createFile"
           @leave="handleLeaveGroup"
+          @premium-feature="openPremiumFeature"
         />
       </div>
 
@@ -235,6 +238,7 @@ import Search from '../../components/mobile/Search.vue';
 import ButtonsGroup from '../../components/mobile/ButtonsGroup.vue';
 import CardFile from '../../components/mobile/CardFile.vue';
 import CodeModal from "../../components/CodeModal.vue";
+import PremiumLimitModal from "../../components/PremiumLimitModal.vue";
 import NewFileModal from "../../components/NewFileModal.vue";
 import BaseModal from "../../components/BaseModal.vue";
 
@@ -245,6 +249,7 @@ const files = ref([]);
 const loadingFiles = ref(true);
 
 const showInviteModal = ref(false);
+const premiumFeatureModal = ref("");
 const showCreateFileModal = ref(false);
 const editingFile = ref(null);
 
@@ -292,6 +297,10 @@ const filteredFiles = computed(() => {
     return true;
   });
 });
+
+function openPremiumFeature(featureName) {
+  premiumFeatureModal.value = featureName;
+}
 
 function toggleTagFilter(tag) {
   const idx = selectedTags.value.indexOf(tag);

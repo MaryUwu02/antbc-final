@@ -152,7 +152,10 @@ import ListChats from '../../components/mobile/ListChats.vue'
 import Chats from '../../pages/appweb/Chats.vue'
 import { fetchGroups } from '../../services/groups'
 import { supabase } from '../../services/supabase.js'
-import { markChatsAsSeen } from '../../services/notification'
+import {
+  fetchUnreadCountsByGroup,
+  markGroupChatAsSeen
+} from '../../services/notification'
 
 const chats = ref([])
 const selectedChat = ref(null)
@@ -160,28 +163,64 @@ const loading = ref(true)
 const listChannel = ref(null)
 const currentUserId = ref(null)
 
+function getGroupKey(chat) {
+  return chat?.group_id || chat?.id
+}
+
+function sortChatsByRecent(list) {
+  return [...list].sort((a, b) => {
+    const timeA = a.last_message_at ? new Date(a.last_message_at).getTime() : 0
+    const timeB = b.last_message_at ? new Date(b.last_message_at).getTime() : 0
+    return timeB - timeA
+  })
+}
+
 function selectChat(chat) {
   selectedChat.value = chat
-  if (currentUserId.value) {
-    markChatsAsSeen(currentUserId.value, chat?.last_message_at || null)
+  const groupId = getGroupKey(chat)
+
+  const index = chats.value.findIndex(c => getGroupKey(c) === groupId)
+  if (index !== -1) {
+    chats.value[index] = {
+      ...chats.value[index],
+      unread_count: 0
+    }
+  }
+
+  if (currentUserId.value && groupId) {
+    markGroupChatAsSeen(currentUserId.value, groupId, chat?.last_message_at || null)
   }
 }
 
 function updateChatPreview(message) {
   if (!message?.group_id) return
-  if (currentUserId.value) {
-    markChatsAsSeen(currentUserId.value, message.created_at)
-  }
 
   const index = chats.value.findIndex(
-    c => (c.group_id || c.id) === message.group_id
+    c => getGroupKey(c) === message.group_id
   )
   if (index === -1) return
+
+  const activeGroupId = getGroupKey(selectedChat.value)
+  const isCurrentlyReadingThisGroup = activeGroupId === message.group_id
+  const isFromOtherUser =
+    !currentUserId.value || message.user_id !== currentUserId.value
+
+  if (isCurrentlyReadingThisGroup && currentUserId.value) {
+    markGroupChatAsSeen(currentUserId.value, message.group_id, message.created_at)
+  }
+
+  const previousUnread = chats.value[index].unread_count || 0
+  const nextUnread = isCurrentlyReadingThisGroup
+    ? 0
+    : isFromOtherUser
+      ? previousUnread + 1
+      : previousUnread
 
   const updated = {
     ...chats.value[index],
     last_message: message.text,
-    last_message_at: message.created_at
+    last_message_at: message.created_at || new Date().toISOString(),
+    unread_count: nextUnread
   }
 
   chats.value.splice(index, 1)
@@ -197,16 +236,18 @@ async function loadChats() {
     ])
 
     currentUserId.value = user?.id || null
-    chats.value = loadedChats
 
-    if (currentUserId.value) {
-      const latestMsgAt = loadedChats
-        .map(c => c.last_message_at)
-        .filter(Boolean)
-        .sort()
-        .pop() || null
-      markChatsAsSeen(currentUserId.value, latestMsgAt)
-    }
+    const groupIds = loadedChats.map(c => getGroupKey(c)).filter(Boolean)
+    const unreadMap = currentUserId.value
+      ? await fetchUnreadCountsByGroup(currentUserId.value, groupIds)
+      : {}
+
+    const enriched = loadedChats.map(chat => ({
+      ...chat,
+      unread_count: unreadMap[getGroupKey(chat)] || 0
+    }))
+
+    chats.value = sortChatsByRecent(enriched)
   } catch (error) {
     console.error('Error al cargar los chats:', error)
   } finally {
@@ -214,8 +255,13 @@ async function loadChats() {
   }
 }
 
+function handleWindowFocus() {
+  loadChats()
+}
+
 onMounted(async () => {
   await loadChats()
+  window.addEventListener('focus', handleWindowFocus)
 
   listChannel.value = supabase
     .channel('all-chats-list-updates')
@@ -236,6 +282,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(async () => {
+  window.removeEventListener('focus', handleWindowFocus)
   if (listChannel.value) {
     await supabase.removeChannel(listChannel.value)
     listChannel.value = null
